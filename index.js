@@ -5,10 +5,11 @@ import mongoose from "mongoose";
 import methodOverride from "method-override";
 import ejsMate from "ejs-mate";
 import CampGround from "./models/campGround.models.js";
+import { Review } from "./models/review.models.js";
 import catchAsync from "./utils/catchAsync.js";
 import ExpressError from "./utils/ExpressError.js";
 import Joi from "joi";
-import { campgroundSchema } from "./schemas.js";
+import { campgroundSchema, reviewSchema } from "./schemas.js";
 const app = express();
 
 dotenv.config({
@@ -61,6 +62,17 @@ const validateCampground = (req, res, next) => {
     next();
 }
 
+const validateReview = (req, res, next) => {
+    const { error } = reviewSchema.validate(req.body);
+    if(error) {
+        const msg = error.details.map(el => el.message).join(',');
+
+        throw new ExpressError(msg, 400);
+    }
+
+    next();
+}
+
 app.get('/', (req, res) => {
     // res.render('home');
     res.redirect('/campgrounds');
@@ -97,10 +109,11 @@ app.post('/campgrounds', validateCampground, async (req, res, next) => {
 
 app.get('/campgrounds/:id', async (req, res) => {
     const { id } = req.params;
-    const campground = await CampGround.findById(id);
+    const campground = await CampGround.findById(id).populate('reviews');
 
     res.render('campgrounds/show', { campground });
 })
+
 
 app.get('/campgrounds/:id/edit', async (req, res) => {
     const campground = await CampGround.findById(req.params.id);
@@ -118,6 +131,23 @@ app.delete('/campgrounds/:id', async (req, res) => {
     await CampGround.findByIdAndDelete(req.params.id);
 
     res.redirect('/campgrounds');
+})
+
+// Review Route
+app.post('/campgrounds/:id/reviews',validateReview, async(req, res) => {
+    const campground = await CampGround.findById(req.params.id);
+    const review = new Review(req.body.review);
+    campground.reviews.push(review);
+    await review.save();
+    await campground.save();
+    res.redirect(`/campgrounds/${campground._id}`);
+})
+
+app.delete('/campgrounds/:id/reviews/:reviewId', async(req, res) => {
+    const { id, reviewId } = req.params;
+    await CampGround.findByIdAndUpdate(id, { $pull: { reviews: reviewId}});
+    await Review.findByIdAndDelete(reviewId);
+    res.redirect(`/campgrounds/${id}`);
 })
 
 // Error Handling Middleware
