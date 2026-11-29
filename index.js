@@ -4,6 +4,7 @@ import path from "path";
 import mongoose from "mongoose";
 import methodOverride from "method-override";
 import ejsMate from "ejs-mate";
+import session from "express-session";
 import CampGround from "./models/campGround.models.js";
 import { Review } from "./models/review.models.js";
 import catchAsync from "./utils/catchAsync.js";
@@ -40,6 +41,19 @@ app.use(methodOverride('_method'));
 // app.use(express.static('public'));
 app.use(express.static(path.join(import.meta.dirname, 'public')));
 
+// Session configuration
+const sessionConfig = {
+    secret: 'thisshouldbeabettersecret!',
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+        httpOnly: true,
+        expires: Date.now() + 1000 * 60 * 60 * 24 * 7,
+        maxAge:  Date.now() + 1000 * 60 * 60 * 24 * 7
+    }
+}
+app.use(session(sessionConfig));
+
 
 app.use('/campgrounds', campgrounds);
 app.use('/campgrounds/:id/reviews', reviews);
@@ -48,12 +62,6 @@ app.get('/', (req, res) => {
     // res.render('home');
     res.redirect('/campgrounds');
 })
-
-// Error Handling Middleware
-
-// app.all('*', (req, res, next) => {
-//     res.send("404!!!!");
-// })
 
 app.use((req, res, next) => {
     // res.status(404).send("Page Not Found !!");
