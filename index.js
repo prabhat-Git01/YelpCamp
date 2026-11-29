@@ -37,6 +37,8 @@ app.set('views', path.join(import.meta.dirname, 'views'));
 
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride('_method'));
+// app.use(express.static('public'));
+app.use(express.static(path.join(import.meta.dirname, 'public')));
 
 
 app.use('/campgrounds', campgrounds);
@@ -60,7 +62,7 @@ app.use((req, res, next) => {
 
 app.use((err, req, res, next) => {
     // res.send("Something went wrong !!");
-    const {message = " Something went wrong !!", statusCode = 500} = err;
+    const { message = " Something went wrong !!", statusCode = 500 } = err;
     res.status(statusCode).render('error', { err });
 })
 
