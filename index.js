@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import methodOverride from "method-override";
 import ejsMate from "ejs-mate";
 import session from "express-session";
+import flash from "connect-flash"
 import CampGround from "./models/campGround.models.js";
 import { Review } from "./models/review.models.js";
 import catchAsync from "./utils/catchAsync.js";
@@ -53,6 +54,13 @@ const sessionConfig = {
     }
 }
 app.use(session(sessionConfig));
+app.use(flash())
+
+app.use((req, res, next) => {
+    res.locals.success = req.flash('success');
+    res.locals.error = req.flash('error');
+    next();
+})
 
 
 app.use('/campgrounds', campgrounds);
